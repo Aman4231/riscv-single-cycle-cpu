@@ -38,7 +38,7 @@ module riscv_tb;
     initial begin
         $display("=== RV32I RISC-V CPU Testbench Started ===");
         repeat (3) @(posedge clk);
-        reset = 0;
+        @(negedge clk); reset = 0;
 
         for (int cyc = 0; cyc < 220; cyc++) begin
             @(posedge clk); #1;

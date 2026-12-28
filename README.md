@@ -2,7 +2,11 @@
 
 A Verilog CPU implementing an RV32I subset with a Fibonacci demo, single-step execution and a SystemVerilog reference model.
 
-[Project guide (PDF)](docs/riscv_cpu_guide.pdf) | [RTL](rtl/) | [Testbench](tb/riscv_tb.sv) | [DE10-Lite portfolio](https://github.com/Aman4231/DE10_Lite_Portfolio)
+[Original bring-up guide (PDF)](docs/riscv_cpu_guide.pdf) | [RTL](rtl/) | [Testbench](tb/riscv_tb.sv) | [DE10-Lite portfolio](https://github.com/Aman4231/DE10_Lite_Portfolio)
+
+## Verification plan
+
+Instruction-level reference model and Fibonacci ROM. **4 runs passed** in the [recorded regression](https://github.com/Aman4231/DE10_Lite_Portfolio/blob/main/RESULTS.md).
 
 ## Run the simulation
 
@@ -12,7 +16,20 @@ From the repository root, run the following command with ModelSim on your path.
 vsim -c -do run.do
 ~~~
 
-The [simulation script](run.do) compiles the RTL and runs the self-checking testbench. The verified ModelSim run reported **20 passed, 0 failed**. Check the final DONE line in the transcript.
+The [simulation script](run.do) runs the default bench. For the full matrix, see the [Python runner](https://github.com/Aman4231/DE10_Lite_Portfolio/blob/main/regress.py).
+
+## Two independent test paths
+
+- [ROM test](tb/riscv_tb.sv) runs the board program. Its 20 checks include 17 Fibonacci outputs, a loop restart and the zero register.
+- [Execution test](tb/isa_tb.sv) injects instructions at the core input, independently decodes them and compares the PC and all 32 registers after each step. It also checks the store against a reference RAM. Each of three seeds runs 12 directed instructions and 256 randomized register or immediate operations.
+
+The execution test bypasses instruction fetch. It exercises a subset of RV32I with aligned word accesses. It does not claim full ISA compliance.
+
+```sh
+vlib work
+vlog rtl/*.v tb/*.sv
+vsim -c work.isa_tb +SEED=17 -do "run -all; quit -f"
+```
 
 ## Build for the board
 
@@ -47,5 +64,9 @@ riscv-single-cycle-cpu/
 - **`HEX3–HEX0`:** Register `x10` (`a0`) Fibonacci sequence (`0000 → 0001 → 0001 → 0002 → 0003 → 0005 → 0008 → 000d → 0015 → 0022 → 0037 → 0059 → 0090 → 00e9 → 0179 → 0262 → 03db`).
 - **`LEDR[0]`:** `mem_ok` (`LW` reloaded exact value stored by `SW`).
 
-## Verification
-- **ModelSim (`riscv_tb.sv`):** **`20 PASSED, 0 FAILED`** (`0 Errors, 0 Warnings`) — all 17 Fibonacci numbers, `SW`/`LW` roundtrips, `JAL` wraparound, and `x0 == 0` invariant.
+
+## Implementation snapshot
+
+Quartus Prime Lite 24.1std reported **3,629 logic elements** and **2,643 registers**. Slow 85 C setup slack was **0.373 ns**. See the [build comparison](https://github.com/Aman4231/DE10_Lite_Portfolio#quartus-implementation) for clock order and device details.
+
+The PDF and HTML guides record earlier bring-up experiments. Use this README and the linked regression for current resource figures and simulation results.
