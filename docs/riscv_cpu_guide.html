@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RV32I RISC-V CPU — Project &amp; Interview Guide</title>
+<style>
+  @page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f2430; margin: 0; font-size: 9.7pt; line-height: 1.48; }
+  .hero { background: #1e1b24; color: #fff; padding: 18px 22px; border-radius: 8px; margin-bottom: 14px; border-left: 6px solid #ef4444; }
+  .hero h1 { margin: 0 0 4px 0; font-size: 19pt; }
+  .hero .sub { color: #fecaca; font-size: 9.5pt; }
+  .badges { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { background: #3b2429; color: #fca5a5; padding: 2px 8px; border-radius: 12px; font-size: 8pt; font-weight: 600; }
+  h2 { font-size: 12pt; color: #2b1a1e; border-bottom: 2px solid #ef4444; padding-bottom: 3px; margin: 14px 0 7px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 8.6pt; }
+  th, td { border: 1px solid #dfd3d6; padding: 4.5px 6.5px; text-align: left; }
+  th { background: #fef2f2; color: #5c1919; font-weight: 600; }
+  code { font-family: Consolas, monospace; font-size: 8.4pt; background: #f4f1f2; padding: 1px 4px; border-radius: 3px; }
+  .diagram-box { background: #fffafa; border: 1px solid #e6d5d8; border-radius: 6px; padding: 10px; margin: 6px 0 10px 0; text-align: center; }
+  .issue { background: #fff6f6; border: 1px solid #f0c2c2; border-left: 5px solid #d64545; border-radius: 5px; padding: 8px 11px; margin: 7px 0; }
+  .issue .tag { color: #b52b2b; font-weight: 700; font-size: 8.5pt; text-transform: uppercase; }
+  .fix { background: #f2fbf5; border: 1px solid #bde5c8; border-left: 5px solid #2e9e54; border-radius: 5px; padding: 8px 11px; margin: 7px 0; }
+  .fix .tag { color: #1d753b; font-weight: 700; font-size: 8.5pt; text-transform: uppercase; }
+  .qa { background: #fcf4f4; border: 1px solid #ebd7d7; border-radius: 5px; padding: 7px 11px; margin: 6px 0; }
+  .page-break { page-break-before: always; break-before: page; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>32-Bit Single-Cycle RV32I RISC-V CPU</h1>
+  <div class="sub">Custom ISA Implementation &bull; Golden Reference Verification &bull; Live Fibonacci Execution on DE10-Lite</div>
+  <div class="badges">
+    <span class="badge">RV32I Subset</span>
+    <span class="badge">32×32 RegFile</span>
+    <span class="badge">DMEM LW/SW</span>
+    <span class="badge">20/20 ModelSim PASS</span>
+    <span class="badge">Single-Step Debug</span>
+  </div>
+</div>
+
+<h2>1. Project Overview</h2>
+<p>A clean, modular <strong>32-bit single-cycle RISC-V (RV32I) processor</strong> implemented from scratch in Verilog. It executes a real hand-assembled RV32I <strong>Fibonacci program</strong> (storing and reloading every value through data RAM via <code>SW</code>/<code>LW</code>), displays the live Program Counter on <code>HEX5–HEX4</code> and register <code>x10 (a0)</code> on <code>HEX3–HEX0</code>, and supports both auto-run and <code>KEY[1]</code> single-step hardware debugging.</p>
+
+<h2>2. Datapath Architecture</h2>
+<div class="diagram-box">
+<svg viewBox="0 0 700 138" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="ra" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#4a1e24"/></marker></defs>
+  <rect x="8"   y="34" width="68" height="58" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="42"  y="59" font-size="10" text-anchor="middle" font-weight="700">PC</text><text x="42" y="75" font-size="7.5" text-anchor="middle">next_pc</text>
+  <rect x="102" y="34" width="88" height="58" rx="6" fill="#2b1a1e" stroke="#1a0f12"/><text x="146" y="57" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">imem.v</text><text x="146" y="72" font-size="7.8" text-anchor="middle" fill="#fecaca">RV32I ROM</text><text x="146" y="84" font-size="7" text-anchor="middle" fill="#fca5a5">Fibonacci</text>
+  <rect x="218" y="34" width="106" height="58" rx="6" fill="#3d232a" stroke="#241317"/><text x="271" y="57" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">reg_file.v</text><text x="271" y="72" font-size="7.8" text-anchor="middle" fill="#fecaca">32 × 32-bit</text><text x="271" y="84" font-size="7" text-anchor="middle" fill="#fca5a5">x0 = 0 hardwired</text>
+  <rect x="352" y="34" width="90" height="58" rx="6" fill="#522a33" stroke="#2e161b"/><text x="397" y="57" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">alu.v</text><text x="397" y="72" font-size="7.5" text-anchor="middle" fill="#ffd9df">ADD/SUB/SLT</text><text x="397" y="84" font-size="7.5" text-anchor="middle" fill="#ffd9df">AND/OR/XOR/SH</text>
+  <rect x="470" y="34" width="88" height="58" rx="6" fill="#235c4a" stroke="#183f33"/><text x="514" y="57" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">dmem.v</text><text x="514" y="72" font-size="7.8" text-anchor="middle" fill="#c7f2e3">64 × 32-bit</text><text x="514" y="84" font-size="7" text-anchor="middle" fill="#9de3cb">LW / SW</text>
+  <rect x="586" y="34" width="104" height="58" rx="6" fill="#eef2fb" stroke="#5b8cff"/><text x="638" y="56" font-size="9.2" text-anchor="middle" font-weight="700" fill="#1b2e63">WB Mux</text><text x="638" y="71" font-size="7.5" text-anchor="middle" fill="#3a4c7a">ALU | MEM</text><text x="638" y="83" font-size="7.5" text-anchor="middle" fill="#3a4c7a">PC+4 | IMM_U</text>
+
+  <line x1="76"  y1="63" x2="100" y2="63" stroke="#4a1e24" stroke-width="1.5" marker-end="url(#ra)"/>
+  <line x1="190" y1="63" x2="216" y2="63" stroke="#4a1e24" stroke-width="1.5" marker-end="url(#ra)"/>
+  <line x1="324" y1="63" x2="350" y2="63" stroke="#4a1e24" stroke-width="1.5" marker-end="url(#ra)"/>
+  <line x1="442" y1="63" x2="468" y2="63" stroke="#4a1e24" stroke-width="1.5" marker-end="url(#ra)"/>
+  <line x1="558" y1="63" x2="584" y2="63" stroke="#4a1e24" stroke-width="1.5" marker-end="url(#ra)"/>
+
+  <!-- Writeback loop -->
+  <path d="M638 92 L638 118 L271 118 L271 94" fill="none" stroke="#5b8cff" stroke-width="1.4" marker-end="url(#ra)"/>
+  <text x="455" y="114" font-size="7.5" text-anchor="middle" fill="#284c96" font-weight="600">writeback data (rd ≠ x0)</text>
+  <!-- Branch feedback -->
+  <path d="M397 34 L397 14 L42 14 L42 32" fill="none" stroke="#ef4444" stroke-width="1.3" marker-end="url(#ra)"/>
+  <text x="220" y="11" font-size="7.5" text-anchor="middle" fill="#b91c1c" font-weight="600">BEQ / BNE / JAL branch target → next_pc</text>
+</svg>
+</div>
+
+<h2>3. Supported Instructions &amp; Fibonacci Program</h2>
+<p><strong>RV32I subset:</strong> <code>ADD, SUB, AND, OR, XOR, SLT, SLL, SRL, SRA, ADDI, ANDI, ORI, XORI, SLTI, LW, SW, BEQ, BNE, JAL, LUI</code>.</p>
+<table>
+  <tr><th>PC</th><th>Hex</th><th>Assembly</th><th>Purpose</th></tr>
+  <tr><td><code>0x00</code></td><td><code>00000093</code></td><td><code>ADDI x1, x0, 0</code></td><td>prev = 0</td></tr>
+  <tr><td><code>0x04</code></td><td><code>00100113</code></td><td><code>ADDI x2, x0, 1</code></td><td>curr = 1</td></tr>
+  <tr><td><code>0x08</code></td><td><code>3DB00213</code></td><td><code>ADDI x4, x0, 987</code></td><td>loop limit = 987 (<code>0x3DB</code>)</td></tr>
+  <tr><td><code>0x0C</code></td><td><code>00008533</code></td><td><code>ADD x10, x1, x0</code></td><td>output Fibonacci number to <code>a0</code></td></tr>
+  <tr><td><code>0x10</code></td><td><code>00A02023</code></td><td><code>SW x10, 0(x0)</code></td><td>store <code>a0</code> into data RAM</td></tr>
+  <tr><td><code>0x14</code></td><td><code>00002303</code></td><td><code>LW x6, 0(x0)</code></td><td>load back for self-check (<code>mem_ok</code>)</td></tr>
+  <tr><td><code>0x18–0x20</code></td><td><code>002081B3…</code></td><td><code>ADD x3/x1/x2</code></td><td>advance Fibonacci pair</td></tr>
+  <tr><td><code>0x24–0x28</code></td><td><code>001223B3 / FE0382E3</code></td><td><code>SLT + BEQ</code></td><td>if <code>prev ≤ 987</code> branch to <code>0x0C</code></td></tr>
+  <tr><td><code>0x2C</code></td><td><code>FD5FF06F</code></td><td><code>JAL x0, -44</code></td><td>restart cleanly at <code>0x00</code></td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>4. DE10-Lite Operation Guide</h2>
+<table>
+  <tr><th>Control / Display</th><th>Function</th></tr>
+  <tr><td><code>SW[0] = 0</code></td><td><strong>Auto-Run:</strong> ~12 instructions/sec (~1 Fibonacci number/sec)</td></tr>
+  <tr><td><code>SW[0] = 1</code></td><td><strong>Single-Step:</strong> press <code>KEY[1]</code> (debounced) to advance 1 instruction at a time</td></tr>
+  <tr><td><code>KEY[0]</code></td><td>Reset CPU to <code>PC = 0x00</code> (active-LOW, 2-FF synced)</td></tr>
+  <tr><td><code>HEX5–HEX4</code></td><td>Current Program Counter (<code>00</code>–<code>2C</code>)</td></tr>
+  <tr><td><code>HEX3–HEX0</code></td><td>Register <code>x10 (a0)</code>: <code>0000, 0001, 0001, 0002, …, 00e9, 0179, 0262, 03db</code></td></tr>
+  <tr><td><code>LEDR[0]</code></td><td><code>mem_ok</code> (ON when <code>LW</code> matches <code>SW</code>) • <code>LEDR[9]</code> = step heartbeat</td></tr>
+</table>
+
+<h2>5. Design Challenges &amp; Verification Decisions (Interview Story)</h2>
+<div class="issue"><div class="tag">Challenge 1 — Observing a 50 MHz CPU With Human Eyes</div><p>A real CPU executing at <code>50 MHz</code> finishes the entire Fibonacci loop in under <code>3 µs</code> — completely invisible on 7-segment displays.</p></div>
+<div class="fix"><div class="tag">Solution 1 — Clock-Enable <code>step_en</code> Instead of Gating the Clock</div><p>Kept the entire CPU cleanly in the <strong>single <code>50 MHz</code> clock domain</strong> using a clock-enable signal (<code>step_en</code>) driving PC, register file writes, and data RAM writes. That gives human-visible auto-run AND single-step button debugging with zero glitchy clock gating and clean static timing!</p></div>
+<div class="issue"><div class="tag">Challenge 2 — Correct Branch &amp; Jump Immediate Encoding</div><p>RISC-V scrambles immediate bits in B-type (<code>BEQ/BNE</code>) and J-type (<code>JAL</code>) instructions to keep source/destination fields aligned — one wrong bit jumps to garbage addresses.</p></div>
+<div class="fix"><div class="tag">Solution 2 — Golden Reference Model &amp; Self-Checking Invariants</div><p>Verified exact negative offsets (<code>-28</code> for <code>BEQ</code>, <code>-44</code> for <code>JAL</code>) against a <strong>17-entry golden Fibonacci array</strong> in <code>riscv_tb.sv</code>, while checking <code>x0 == 0</code> on every cycle and <code>LW == SW</code> memory roundtrips. Passed <strong>20/20 on the very first run!</strong></p></div>
+
+<h2>6. Interview Q&amp;A Cheat Sheet</h2>
+<div class="qa"><strong>Q: Why is <code>x0</code> hardwired to 0 in RISC-V?</strong><br>It eliminates the need for separate <code>MOV</code>, <code>NOP</code> (<code>ADDI x0, x0, 0</code>), and <code>CMP</code> instructions — simplifying the decoder and hardware while guaranteeing writes to <code>x0</code> never corrupt state.</div>
+<div class="qa"><strong>Q: What would you add next to upgrade this to a pipelined core?</strong><br>Add 4 pipeline registers (<code>IF/ID</code>, <code>ID/EX</code>, <code>EX/MEM</code>, <code>MEM/WB</code>), a hazard detection unit (load-use stall), EX/MEM &amp; MEM/WB forwarding muxes, and branch flush logic.</div>
+<div class="qa"><strong>Q: How did you verify the processor?</strong><br>Self-checking SV testbench comparing every executed Fibonacci output against a golden reference array (<strong>20/20 PASS</strong>), checking memory roundtrip integrity, branch wraparound, and the <code>x0 == 0</code> invariant on every clock cycle.</div>
+</body>
+</html>
