@@ -1,34 +1,21 @@
 # Single-cycle RISC-V CPU for DE10-Lite
 
-A Verilog CPU implementing an RV32I subset with a Fibonacci demo, single-step execution and a SystemVerilog reference model.
+A Verilog CPU implementing an RV32I subset with a Fibonacci demo, single-step execution and a self-checking SystemVerilog testbench.
 
-[Original bring-up guide (PDF)](docs/riscv_cpu_guide.pdf) | [RTL](rtl/) | [Testbench](tb/riscv_tb.sv) | [DE10-Lite portfolio](https://github.com/Aman4231/DE10_Lite_Portfolio)
+[Board guide (PDF)](docs/riscv_cpu_guide.pdf) | [RTL](rtl/) | [Testbench](tb/riscv_tb.sv) | [DE10-Lite portfolio](https://github.com/Aman4231/DE10_Lite_Portfolio)
 
-## Verification plan
+## Verification
 
-Instruction-level reference model and Fibonacci ROM. **4 runs passed** in the [recorded regression](https://github.com/Aman4231/DE10_Lite_Portfolio/blob/main/RESULTS.md).
+The CPU runs a Fibonacci program from instruction ROM. The testbench compares 17 outputs against a reference sequence, checks store and load results, and checks that the program restarts and register x0 stays zero. The design implements a subset of RV32I.
 
-## Run the simulation
+**ModelSim result** · 20 checks passed, 0 failed. The check count describes one simulation run.
 
-From the repository root, run the following command with ModelSim on your path.
-
-~~~sh
-vsim -c -do run.do
-~~~
-
-The [simulation script](run.do) runs the default bench. For the full matrix, see the [Python runner](https://github.com/Aman4231/DE10_Lite_Portfolio/blob/main/regress.py).
-
-## Two independent test paths
-
-- [ROM test](tb/riscv_tb.sv) runs the board program. Its 20 checks include 17 Fibonacci outputs, a loop restart and the zero register.
-- [Execution test](tb/isa_tb.sv) injects instructions at the core input, independently decodes them and compares the PC and all 32 registers after each step. It also checks the store against a reference RAM. Each of three seeds runs 12 directed instructions and 256 randomized register or immediate operations.
-
-The execution test bypasses instruction fetch. It exercises a subset of RV32I with aligned word accesses. It does not claim full ISA compliance.
+From the project directory, run these commands with ModelSim on your path.
 
 ```sh
 vlib work
 vlog rtl/*.v tb/*.sv
-vsim -c work.isa_tb +SEED=17 -do "run -all; quit -f"
+vsim -c work.riscv_tb -do "run -all; quit -f"
 ```
 
 ## Build for the board
@@ -64,9 +51,8 @@ riscv-single-cycle-cpu/
 - **`HEX3–HEX0`:** Register `x10` (`a0`) Fibonacci sequence (`0000 → 0001 → 0001 → 0002 → 0003 → 0005 → 0008 → 000d → 0015 → 0022 → 0037 → 0059 → 0090 → 00e9 → 0179 → 0262 → 03db`).
 - **`LEDR[0]`:** `mem_ok` (`LW` reloaded exact value stored by `SW`).
 
-
 ## Implementation snapshot
 
 Quartus Prime Lite 24.1std reported **3,629 logic elements** and **2,643 registers**. Slow 85 C setup slack was **0.373 ns**. See the [build comparison](https://github.com/Aman4231/DE10_Lite_Portfolio#quartus-implementation) for clock order and device details.
 
-The PDF and HTML guides record earlier bring-up experiments. Use this README and the linked regression for current resource figures and simulation results.
+The PDF and HTML guides record earlier bring-up experiments. The figures above come from the saved Quartus implementation reports.
